@@ -1,5 +1,4 @@
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -30,7 +29,7 @@ def main():
         rows.append({"date": day, "open": opening, "high": high, "low": low, "close": close})
     if len(rows) < 2:
         raise RuntimeError("SGE returned fewer than two usable daily records")
-    document = {"instrument": "Au99.99", "unit": "CNY/g", "updated_at": datetime.now(timezone.utc).isoformat(), "rows": rows}
+    document = {"instrument": "Au99.99", "unit": "CNY/g", "rows": rows}
     OUTPUT.write_text(json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Wrote {len(rows)} daily records through {rows[-1]['date']} to {OUTPUT.name}")
 
