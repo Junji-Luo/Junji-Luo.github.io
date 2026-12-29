@@ -1,0 +1,33 @@
+name: Update gold watch data
+
+on:
+  schedule:
+    - cron: "15 8 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Fetch SGE daily history
+        run: python update_gold_watch_data.py
+      - name: Commit changed history
+        run: |
+          if git diff --quiet -- gold-watch-data.json; then
+            echo "No gold data changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gold-watch-data.json
+          git commit -m "Update gold watch market data"
+          git push
