@@ -1,0 +1,55 @@
+name: Publish GitHub Pages and Rongtongjin gold data
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Stage site
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          git archive HEAD | tar -xf - -C "$RUNNER_TEMP/site"
+      - name: Fetch official Rongtongjin data
+        id: quote
+        continue-on-error: ${{ github.event_name == 'push' }}
+        run: |
+          mkdir "$RUNNER_TEMP/rtj"
+          cp update_gold_watch_rtj.mjs "$RUNNER_TEMP/rtj/"
+          npm install --prefix "$RUNNER_TEMP/rtj" --no-audit --no-fund playwright@1.61.1
+          "$RUNNER_TEMP/rtj/node_modules/.bin/playwright" install chromium --only-shell
+          cd "$RUNNER_TEMP/site"
+          node "$RUNNER_TEMP/rtj/update_gold_watch_rtj.mjs"
+      - name: Keep latest public snapshot if the feed is unavailable during a site update
+        if: steps.quote.outcome == 'failure'
+        run: |
+          cd "$RUNNER_TEMP/site"
+          if curl --fail --silent --show-error --max-time 15 \
+            https://junji-luo.github.io/gold-watch-rtj-history.json -o previous-rtj.json; then
+            node -e 'const fs = require("node:fs"); const file = "gold-watch-rtj-history.json"; const live = JSON.parse(fs.readFileSync("previous-rtj.json")); const seed = JSON.parse(fs.readFileSync(file)); if (live.rows?.length >= 60 && Date.parse(live.capturedAt) > Date.parse(seed.capturedAt)) fs.copyFileSync("previous-rtj.json", file);'
+          fi
+          rm -f previous-rtj.json
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+      - uses: actions/deploy-pages@v5.0.1
+        id: deploy
