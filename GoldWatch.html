@@ -66,38 +66,67 @@ const money=n=>Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximum
 const avg=values=>values.reduce((a,b)=>a+b,0)/values.length;
 const shanghaiTime=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'medium'});
 const refreshBtn=document.getElementById('refreshBtn');
+const snapshotKey='goldwatch-rongtongjin-latest-v1';
+let latestSnapshot;
 function fmtDate(s){return s.slice(5).replace('-','/');}
+function isValidSnapshot(payload){
+  return payload&&Array.isArray(payload.rows)&&payload.rows.length>=60&&
+    payload.rows.every(row=>row&&/^\d{4}-\d{2}-\d{2}$/.test(row.date)&&
+      [row.open,row.high,row.low,row.close].every(value=>Number.isFinite(value)&&value>0))&&
+    [payload.sale,payload.buyback,Date.parse(payload.capturedAt),Date.parse(payload.quoteTime)]
+      .every(value=>Number.isFinite(value)&&value>0);
+}
+function isNewerSnapshot(payload){
+  return !latestSnapshot||(Date.parse(payload.capturedAt)>Date.parse(latestSnapshot.capturedAt)&&
+    Date.parse(payload.quoteTime)>=Date.parse(latestSnapshot.quoteTime));
+}
+function showSnapshot(payload){
+  const previous=latestSnapshot;
+  latestSnapshot=payload;
+  document.getElementById('sale').textContent=money(payload.sale);
+  document.getElementById('buyback').textContent=money(payload.buyback);
+  document.getElementById('status').textContent='官方报价时间 '+shanghaiTime.format(new Date(payload.quoteTime))+'（北京时间）';
+  state.rows=payload.rows;
+  state.spread=payload.sale-payload.buyback;
+  if(!previous||previous.quoteTime!==payload.quoteTime||
+     previous.sale!==payload.sale||previous.buyback!==payload.buyback)render();
+  document.getElementById('updatedAt').textContent='日线截至 '+state.rows.at(-1).date;
+}
+function showSnapshotAge(){
+  const capturedAt=new Date(latestSnapshot.capturedAt);
+  const isStale=Date.now()-capturedAt.getTime()>15*60*1000;
+  document.getElementById('captured').textContent=(isStale?'快照待更新 · ':'')+'采集于 '+shanghaiTime.format(capturedAt)+'（北京时间）';
+  document.getElementById('marketState').textContent=isStale?'快照待更新':'已读取快照';
+}
+function restoreSnapshot(){
+  try{
+    const payload=JSON.parse(localStorage.getItem(snapshotKey));
+    if(isValidSnapshot(payload)&&isNewerSnapshot(payload))showSnapshot(payload);
+    if(latestSnapshot)showSnapshotAge();
+  }catch{}
+}
 async function load(){
   if(refreshBtn.disabled)return;
   refreshBtn.disabled=true;
   document.getElementById('marketState').textContent='更新中';
   try{
-    const response=await fetch('./gold-watch-rtj-history.json?v='+Math.floor(Date.now()/60000),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    const response=await fetch('./gold-watch-rtj-history.json?v='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw new Error('融通金快照读取失败');
     const payload=await response.json();
-    const capturedAt=new Date(payload.capturedAt),quoteTime=new Date(payload.quoteTime);
-    if(!Array.isArray(payload.rows)||payload.rows.length<60||
-       !payload.rows.every(row=>/^\d{4}-\d{2}-\d{2}$/.test(row.date)&&
-         [row.open,row.high,row.low,row.close].every(value=>Number.isFinite(value)&&value>0))||
-       ![payload.sale,payload.buyback,+capturedAt,+quoteTime].every(Number.isFinite)){
-      throw new Error('融通金快照数据不完整');
+    if(!isValidSnapshot(payload))throw new Error('融通金快照数据不完整');
+    restoreSnapshot();
+    if(isNewerSnapshot(payload)){
+      showSnapshot(payload);
+      try{localStorage.setItem(snapshotKey,JSON.stringify(payload));}catch{}
     }
-    document.getElementById('sale').textContent=money(payload.sale);
-    document.getElementById('buyback').textContent=money(payload.buyback);
-    document.getElementById('status').textContent='官方报价时间 '+shanghaiTime.format(quoteTime)+'（北京时间）';
-    const isStale=Date.now()-capturedAt.getTime()>15*60*1000;
-    document.getElementById('captured').textContent=(isStale?'快照待更新 · ':'')+'采集于 '+shanghaiTime.format(capturedAt)+'（北京时间）';
-    const changed=state.snapshotTime!==payload.quoteTime||!state.rows.length;
-    state.snapshotTime=payload.quoteTime;
-    state.rows=payload.rows;
-    state.spread=payload.sale-payload.buyback;
-    if(changed)render();
-    document.getElementById('marketState').textContent=isStale?'快照待更新':'已读取快照';
-    document.getElementById('updatedAt').textContent='日线截至 '+state.rows.at(-1).date;
+    showSnapshotAge();
   }catch(error){
     document.getElementById('marketState').textContent='快照读取失败';
-    document.getElementById('status').textContent='暂时无法读取快照，请打开官方实时行情。';
-    if(!state.rows.length)document.getElementById('historyBody').innerHTML='<tr><td colspan="5" class="error">'+escapeHtml(error.message)+'</td></tr>';
+    if(latestSnapshot)showSnapshotAge();
+    else{
+      document.getElementById('status').textContent='暂时无法读取快照，请打开官方实时行情。';
+      document.getElementById('historyBody').innerHTML='<tr><td colspan="5" class="error">'+escapeHtml(error.message)+'</td></tr>';
+    }
   }finally{
     refreshBtn.disabled=false;
   }
@@ -180,7 +209,7 @@ refreshBtn.addEventListener('click',()=>{
   if(officialLive.open)loadOfficialQuote();
   load();
 });
-window.addEventListener('resize',()=>{if(state.chartRows.length)drawChart(state.chartRows,state.chartHoverIndex);});load();setInterval(load,60000);
+window.addEventListener('resize',()=>{if(state.chartRows.length)drawChart(state.chartRows,state.chartHoverIndex);});restoreSnapshot();load();setInterval(load,60000);
 </script>
 </body>
 </html>
