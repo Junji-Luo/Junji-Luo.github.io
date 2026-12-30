@@ -13,6 +13,7 @@
     .panel-title{font-size:14px;font-weight:700}.panel-caption{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.6}.signal{display:flex;align-items:center;gap:12px;padding:15px;margin-top:19px;background:#f5f4ef;border-radius:11px}.signal-icon{width:34px;height:34px;border-radius:10px;background:#e9e4d6;color:#79633b;display:grid;place-items:center;font-size:16px}.signal-label{font-size:11px;color:var(--muted)}.signal-value{font-weight:700;margin-top:3px;font-size:14px}.signal-detail{margin-left:auto;font:11px 'IBM Plex Mono',monospace;color:var(--muted)}.forecast{margin-top:23px}.forecast-top{display:flex;justify-content:space-between;align-items:center}.horizon{font-size:10px;color:var(--muted);background:#f3f3ee;padding:5px 8px;border-radius:6px}.forecast-value{font:500 21px 'IBM Plex Mono',monospace;margin-top:15px;letter-spacing:-.04em}.forecast-range{height:7px;background:#eeeee8;border-radius:9px;margin-top:13px;position:relative}.forecast-range:before{content:'';position:absolute;left:12%;right:10%;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#c9aa71,#82927e)}.forecast-range:after{content:'';position:absolute;width:11px;height:11px;border-radius:50%;top:-2px;left:51%;background:#29332c;border:2px solid white;box-shadow:0 0 0 1px #29332c}.range-captions{display:flex;justify-content:space-between;margin-top:8px;color:var(--muted);font:10px 'IBM Plex Mono',monospace}.forecast-note{font-size:11px;line-height:1.65;color:#777970;margin-top:14px}.divider{border-top:1px solid var(--line);margin:21px 0}.levels-title{font-size:12px;font-weight:600}.levels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.level{padding:12px;border:1px solid var(--line);border-radius:9px}.level-name{font-size:10px;color:var(--muted)}.level-val{font:500 14px 'IBM Plex Mono',monospace;margin-top:6px}.buy{color:var(--green)}.sell{color:var(--red)}.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.mini-card{padding:19px 22px}.mini-head{display:flex;align-items:center;justify-content:space-between}.mini-title{font-size:13px;font-weight:700}.mini-badge{font-size:10px;color:#80673a;background:var(--softgold);padding:4px 7px;border-radius:5px}.history-table{width:100%;border-collapse:collapse;margin-top:13px}.history-table th{text-align:left;color:var(--muted);font-size:10px;font-weight:500;padding:9px 0;border-bottom:1px solid var(--line)}.history-table td{font:11px 'IBM Plex Mono',monospace;padding:10px 0;border-bottom:1px solid #f0f0eb}.history-table tr:last-child td{border-bottom:0}.history-table th:not(:first-child),.history-table td:not(:first-child){text-align:right}.pill{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--gold)}.insight-row{display:flex;align-items:flex-start;gap:11px;margin-top:16px}.insight-mark{font-size:15px;color:var(--gold);line-height:1}.insight-text{font-size:11px;line-height:1.7;color:#666960}.footer{display:flex;justify-content:space-between;gap:18px;margin-top:17px;color:#8b8d84;font-size:10px;line-height:1.6}.error{padding:30px;text-align:center;color:var(--muted)}
     @media(max-width:900px){.layout{grid-template-columns:1fr}.bottom-grid{grid-template-columns:1fr}.shell{padding:22px 18px}.side-card{min-height:auto}}@media(max-width:560px){.shell{padding:17px 12px}.main-card,.side-card{padding:18px 16px}.top-right .updated{display:none}.price{font-size:36px}.stats{grid-template-columns:repeat(2,1fr);row-gap:14px}.chart-wrap{height:225px}.footer{display:block}.footer span{display:block;margin-top:5px}}
     .chart-wrap{touch-action:none}.chart-wrap canvas{cursor:crosshair}.chart-tooltip{position:absolute;z-index:2;display:none;min-width:168px;padding:10px 12px;border:1px solid #e6e3da;border-radius:8px;background:rgba(255,255,255,.97);box-shadow:0 7px 20px #1b1f1918;pointer-events:none;font-size:10px;line-height:1.65}.chart-tooltip strong{display:block;margin-bottom:4px;color:var(--ink);font:500 11px 'IBM Plex Mono',monospace}.chart-tooltip span{color:#74766e}.chart-hint{margin-top:4px;color:#92948b;font-size:10px}.forecast-table-card{margin-top:18px;overflow-x:auto}.forecast-table{min-width:560px}.forecast-table td{font-size:11px}.forecast-table .direction-up{color:var(--red)}.forecast-table .direction-down{color:var(--green)}.forecast-table .direction-flat{color:var(--muted)}.model-details{margin-top:13px;padding:12px 13px;border-radius:9px;background:#f7f6f2;color:#666960;font-size:11px;line-height:1.8}.model-details summary{cursor:pointer;color:var(--ink);font-weight:600}.model-details p{margin:8px 0 0}
+    .official-live{margin-top:14px}.official-live summary{cursor:pointer;color:#6d542b;font-size:13px;font-weight:700;padding:6px 0}.official-live iframe{display:block;width:100%;height:clamp(460px,72vh,620px);border:1px solid var(--line);border-radius:9px;margin-top:8px}
   </style>
 </head>
 <body>
@@ -21,7 +22,7 @@
   <main>
     <section class="card mini-card" style="margin-bottom:18px" aria-labelledby="rtjTitle">
       <div class="mini-head">
-        <div class="mini-title" id="rtjTitle">深圳融通金官方黄金报价</div>
+        <div class="mini-title" id="rtjTitle">深圳融通金黄金报价快照</div>
       </div>
       <div class="levels">
         <div class="level"><div class="level-name">销售价 · 元/克</div><div class="level-val" id="sale">—</div></div>
@@ -29,8 +30,11 @@
       </div>
       <p class="panel-caption" role="status" id="status">正在读取报价快照</p>
       <p class="panel-caption" id="captured"></p>
-      <p class="panel-caption">GitHub Actions 按 5 分钟间隔调度，实际采集时间以页面显示为准。</p>
-      <p class="panel-caption"><a href="https://ii.jzj9999.com/web/quotation/JZJ_au_PS">打开融通金黄金实时行情</a> · <a href="https://ii.jzj9999.com/quoteh5/">备用行情页</a> · <a href="https://ii.jzj9999.com/web/download.html">官方 App</a></p>
+      <details class="official-live" id="officialLive">
+        <summary>查看融通金官方实时报价</summary>
+        <div id="officialFrame"></div>
+      </details>
+      <p class="panel-caption"><a id="officialQuoteLink" href="https://ii.jzj9999.com/web/quotation/JZJ_au_PS">打开官方黄金行情页</a> · <a href="https://ii.jzj9999.com/web/download.html">官方 App</a> · <a href="https://github.com/Junji-Luo/Junji-Luo.github.io/actions/workflows/publish-gold-watch.yml">采集记录</a></p>
     </section>
 
     <div class="layout">
@@ -82,7 +86,7 @@ async function load(){
     document.getElementById('buyback').textContent=money(payload.buyback);
     document.getElementById('status').textContent='官方报价时间 '+shanghaiTime.format(quoteTime)+'（北京时间）';
     const isStale=Date.now()-capturedAt.getTime()>15*60*1000;
-    document.getElementById('captured').textContent=(isStale?'快照已超过 15 分钟 · ':'')+'采集于 '+shanghaiTime.format(capturedAt)+'（北京时间）';
+    document.getElementById('captured').textContent=(isStale?'快照待更新 · ':'')+'采集于 '+shanghaiTime.format(capturedAt)+'（北京时间）';
     const changed=state.snapshotTime!==payload.quoteTime||!state.rows.length;
     state.snapshotTime=payload.quoteTime;
     state.rows=payload.rows;
@@ -161,7 +165,22 @@ const priceCanvas=document.getElementById('priceChart');
 priceCanvas.addEventListener('pointermove',event=>{if(state.chartRows.length)updateChartPointer(event);});
 priceCanvas.addEventListener('pointerdown',event=>{if(!state.chartRows.length)return;state.chartPinned=!state.chartPinned;priceCanvas.setPointerCapture(event.pointerId);updateChartPointer(event);});
 priceCanvas.addEventListener('pointerleave',()=>{if(state.chartRows.length&&!state.chartPinned)drawChart(state.chartRows);});
-refreshBtn.addEventListener('click',load);window.addEventListener('resize',()=>{if(state.chartRows.length)drawChart(state.chartRows,state.chartHoverIndex);});load();setInterval(load,60000);
+const officialLive=document.getElementById('officialLive');
+const officialFrame=document.getElementById('officialFrame');
+function loadOfficialQuote(){
+  const frame=document.createElement('iframe');
+  frame.title='深圳融通金黄金实时报价';
+  frame.src=document.getElementById('officialQuoteLink').href;
+  officialFrame.replaceChildren(frame);
+}
+officialLive.addEventListener('toggle',()=>{
+  if(officialLive.open&&!officialFrame.firstElementChild)loadOfficialQuote();
+});
+refreshBtn.addEventListener('click',()=>{
+  if(officialLive.open)loadOfficialQuote();
+  load();
+});
+window.addEventListener('resize',()=>{if(state.chartRows.length)drawChart(state.chartRows,state.chartHoverIndex);});load();setInterval(load,60000);
 </script>
 </body>
 </html>
