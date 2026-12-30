@@ -17,7 +17,7 @@
 </head>
 <body>
 <div class="shell">
-  <header class="topbar"><div class="brand"><div class="mark">Au</div><div><div class="brand-title">金价观察</div><div class="brand-sub">GOLD MARKET MONITOR</div></div></div><div class="top-right"><span><i class="status-dot"></i><span id="marketState">连接行情中</span></span><span class="updated" id="updatedAt"></span><button class="refresh" id="refreshBtn">↻　刷新日线</button></div></header>
+  <header class="topbar"><div class="brand"><div class="mark">Au</div><div><div class="brand-title">金价观察</div><div class="brand-sub">GOLD MARKET MONITOR</div></div></div><div class="top-right"><span><i class="status-dot"></i><span id="marketState">连接行情中</span></span><span class="updated" id="updatedAt"></span><button class="refresh" id="refreshBtn">↻　刷新行情</button></div></header>
   <main>
     <section class="card mini-card" style="margin-bottom:18px" aria-labelledby="rtjTitle">
       <div class="mini-head">
@@ -29,7 +29,8 @@
       </div>
       <p class="panel-caption" role="status" id="status">正在读取报价快照</p>
       <p class="panel-caption" id="captured"></p>
-      <p class="panel-caption">GitHub Actions 每 5 分钟尝试采集，刷新可读取最近发布的快照。<a href="https://i.jzj9999.com/quoteh5/">打开融通金官方实时行情</a></p>
+      <p class="panel-caption">GitHub Actions 按 5 分钟间隔调度，实际采集时间以页面显示为准。</p>
+      <p class="panel-caption"><a href="https://ii.jzj9999.com/web/quotation/JZJ_au_PS">打开融通金黄金实时行情</a> · <a href="https://ii.jzj9999.com/quoteh5/">备用行情页</a> · <a href="https://ii.jzj9999.com/web/download.html">官方 App</a></p>
     </section>
 
     <div class="layout">
@@ -67,7 +68,7 @@ async function load(){
   refreshBtn.disabled=true;
   document.getElementById('marketState').textContent='更新中';
   try{
-    const response=await fetch('./gold-watch-rtj-history.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    const response=await fetch('./gold-watch-rtj-history.json?v='+Math.floor(Date.now()/60000),{cache:'no-store',signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw new Error('融通金快照读取失败');
     const payload=await response.json();
     const capturedAt=new Date(payload.capturedAt),quoteTime=new Date(payload.quoteTime);
@@ -87,7 +88,7 @@ async function load(){
     state.rows=payload.rows;
     state.spread=payload.sale-payload.buyback;
     if(changed)render();
-    document.getElementById('marketState').textContent='已读取快照';
+    document.getElementById('marketState').textContent=isStale?'快照待更新':'已读取快照';
     document.getElementById('updatedAt').textContent='日线截至 '+state.rows.at(-1).date;
   }catch(error){
     document.getElementById('marketState').textContent='快照读取失败';
