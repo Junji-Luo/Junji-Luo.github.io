@@ -1,46 +1,37 @@
-from datetime import datetime, time, timezone
-from pathlib import Path
-from time import time_ns
-from urllib.request import Request, urlopen
 import json
-import math
+from pathlib import Path
+from urllib.request import Request, urlopen
 
-SOURCE = "http://www.beijingrtj.com/admin/get_price5.php"
+URL = "https://www.sge.com.cn/graph/Dailyhq"
 OUTPUT = Path(__file__).with_name("gold-watch-data.json")
 
-
-def read_quote():
-    # Match the data request used by the official mobile quote page.
-    request = Request(
-        f"{SOURCE}?t={time_ns() // 1_000_000}",
-        data=b"",
-        headers={
-            "Content-Type": "application/x-www-form-urlencoded",
-            "Cache-Control": "no-cache",
-        },
-    )
-    with urlopen(request, timeout=8) as response:
-        fields = response.read(4096).decode("ascii").strip().split(",")
-    if len(fields) != 17 or fields[0] != "price":
-        raise ValueError("Unexpected RTJ quote format")
-    buyback, sale = map(float, fields[1:3])
-    if not all(math.isfinite(value) and value > 0 for value in (buyback, sale)):
-        raise ValueError("Missing gold prices")
-    quoted_time = time.fromisoformat(fields[16]).isoformat(timespec="seconds")
-    return {"buyback": buyback, "sale": sale, "time": quoted_time}
-
-
-def update():
-    quote = read_quote()
-    previous = json.loads(OUTPUT.read_text(encoding="utf-8")) if OUTPUT.exists() else {}
-    if all(previous.get(field) == value for field, value in quote.items()):
-        print("Official quote unchanged")
-        return
-    quote["capturedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    temporary = OUTPUT.with_suffix(".tmp")
-    temporary.write_text(json.dumps(quote, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(OUTPUT)
-
+def main():
+    request = Request(URL, data=b"instid=Au99.99", headers={
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "Mozilla/5.0 GoldWatch/1.0",
+        "Referer": "https://www.sge.com.cn/",
+        "X-Requested-With": "XMLHttpRequest",
+    }, method="POST")
+    with urlopen(request, timeout=30) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    rows = []
+    for item in payload.get("time", []):
+        values = item.get("value", item) if isinstance(item, dict) else item
+        if not isinstance(values, list) or len(values) < 5:
+            continue
+        day, opening, close, low, high = values[:5]
+        try:
+            opening, high, low, close = map(float, (opening, high, low, close))
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(day, str) or not all((opening, high, low, close)):
+            continue
+        rows.append({"date": day, "open": opening, "high": high, "low": low, "close": close})
+    if len(rows) < 2:
+        raise RuntimeError("SGE returned fewer than two usable daily records")
+    document = {"instrument": "Au99.99", "unit": "CNY/g", "rows": rows}
+    OUTPUT.write_text(json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"Wrote {len(rows)} daily records through {rows[-1]['date']} to {OUTPUT.name}")
 
 if __name__ == "__main__":
-    update()
+    main()
