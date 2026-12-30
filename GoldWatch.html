@@ -46,22 +46,22 @@
         <div class="chart-wrap"><canvas id="priceChart"></canvas><div class="chart-tooltip" id="chartTooltip"></div></div><div class="chart-hint">鼠标移动或拖动查看日期与开高低收，点击可固定十字线</div><div class="axis-labels"><span id="chartStart">—</span><span id="chartEnd">—</span></div>
       </section>
       <aside class="card side-card">
-        <div class="panel-title">行情判断</div><div class="panel-caption">基于近期均线、动量与历史波动率的规则化参考</div>
+        <div class="panel-title">行情判断</div><div class="panel-caption">基于融通金销售价与历史波动</div>
         <div class="signal"><div class="signal-icon">↗</div><div><div class="signal-label">当前信号</div><div class="signal-value" id="signalText">计算中</div></div><div class="signal-detail" id="signalScore">—</div></div>
-        <div class="forecast"><div class="forecast-top"><div class="panel-title">5个交易日波动参考</div><span class="horizon">统计区间</span></div><div class="forecast-value" id="forecastRange">—</div><div class="forecast-range"></div><div class="range-captions"><span id="forecastLow">—</span><span>当前价</span><span id="forecastHigh">—</span></div><div class="forecast-note" id="forecastNote">根据近20个交易日的平均波动估算，不代表确定走势。</div></div>
-        <div class="divider"></div><div class="levels-title">买卖计划参考</div><div class="levels"><div class="level"><div class="level-name">买入观察日 / 价位</div><div class="level-val buy" id="buyZone">—</div></div><div class="level"><div class="level-name">卖出观察日 / 目标</div><div class="level-val sell" id="sellZone">—</div></div></div><div class="forecast-note" id="planNote">价格触发优先，日期仅供观察。可按计划分批执行。</div>
+        <div class="forecast"><div class="forecast-top"><div class="panel-title">5 个报价日波动参考</div><span class="horizon">统计区间</span></div><div class="forecast-value" id="forecastRange">—</div><div class="forecast-range"></div><div class="range-captions"><span id="forecastLow">—</span><span>当前价</span><span id="forecastHigh">—</span></div><div class="forecast-note" id="forecastNote">读取融通金历史报价后生成区间。</div></div>
+        <div class="divider"></div><div class="levels-title">买卖计划参考</div><div class="levels"><div class="level"><div class="level-name">买入观察价（销售价）</div><div class="level-val buy" id="buyZone">—</div></div><div class="level"><div class="level-name">卖出观察价（回购价）</div><div class="level-val sell" id="sellZone">—</div></div></div><div class="forecast-note" id="planNote">按最新官方报价判断是否触及观察价。</div>
       </aside>
     </div>
-    <section class="card mini-card forecast-table-card"><div class="mini-head"><div class="mini-title">未来 10 个报价日价格估算</div><span class="mini-badge">中枢 + 80%历史波动区间</span></div><table class="history-table forecast-table"><thead><tr><th>日期</th><th>预估收盘</th><th>估算下沿</th><th>估算上沿</th><th>中枢日变动</th></tr></thead><tbody id="forecastBody"></tbody></table><div class="panel-caption">下沿和上沿代表历史波动估算范围。</div></section>
+    <section class="card mini-card forecast-table-card"><div class="mini-head"><div class="mini-title">未来 10 个报价日价格估算</div><span class="mini-badge">报价中枢 · 目标覆盖率 80%</span></div><table class="history-table forecast-table"><thead><tr><th>预测期限</th><th>参考中枢</th><th>估算下沿</th><th>估算上沿</th></tr></thead><tbody id="forecastBody"></tbody></table><div class="panel-caption">按有变动的报价日计数，遇休市顺延。</div></section>
     <div class="bottom-grid">
       <section class="card mini-card"><div class="mini-head"><div class="mini-title">近期行情</div><span class="mini-badge">日线数据</span></div><table class="history-table"><thead><tr><th>日期</th><th>开盘</th><th>最高</th><th>最低</th><th>收盘</th></tr></thead><tbody id="historyBody"></tbody></table></section>
       <section class="card mini-card"><div class="mini-head"><div class="mini-title">买卖观察提示</div><span class="mini-badge">技术指标</span></div><div class="insight-row"><span class="insight-mark">●</span><div class="insight-text" id="buyInsight">读取行情后生成买入观察提示。</div></div><div class="insight-row"><span class="insight-mark">●</span><div class="insight-text" id="sellInsight">读取行情后生成卖出观察提示。</div></div><div class="insight-row"><span class="insight-mark">●</span><div class="insight-text" id="trendInsight">读取行情后生成趋势说明。</div></div></section>
     </div>
-    <div class="footer"><span>走势图和预测使用融通金黄金销售价日 K，最新一根日 K 随报价更新。卖出观察会扣除最新销售与回购价差。</span><span>模型基于均线与历史波动率，仅供参考。金价可能快速波动。</span></div>
+    <div class="footer"><span>历史波动使用融通金销售价日线。最新一根报价用于预测起点，较早的日线用于估算波动。</span><span>卖出观察价按最新价差换算，未计个人持仓成本和费用。</span></div>
   </main>
 </div>
 <script>
-const state={rows:[],days:66,chartRows:[],chartHoverIndex:null,chartPinned:false,spread:0};
+const state={rows:[],days:66,chartRows:[],chartHoverIndex:null,chartPinned:false,observation:null};
 const money=n=>Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const avg=values=>values.reduce((a,b)=>a+b,0)/values.length;
 const shanghaiTime=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'medium'});
@@ -87,7 +87,6 @@ function showSnapshot(payload){
   document.getElementById('buyback').textContent=money(payload.buyback);
   document.getElementById('status').textContent='官方报价时间 '+shanghaiTime.format(new Date(payload.quoteTime))+'（北京时间）';
   state.rows=payload.rows;
-  state.spread=payload.sale-payload.buyback;
   if(!previous||previous.quoteTime!==payload.quoteTime||
      previous.sale!==payload.sale||previous.buyback!==payload.buyback)render();
   document.getElementById('updatedAt').textContent='日线截至 '+state.rows.at(-1).date;
@@ -97,6 +96,7 @@ function showSnapshotAge(){
   const isStale=Date.now()-capturedAt.getTime()>15*60*1000;
   document.getElementById('captured').textContent=(isStale?'快照待更新 · ':'')+'采集于 '+shanghaiTime.format(capturedAt)+'（北京时间）';
   document.getElementById('marketState').textContent=isStale?'快照待更新':'已读取快照';
+  renderObservation();
 }
 function restoreSnapshot(){
   try{
@@ -133,7 +133,7 @@ async function load(){
 }
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function render(){
-  const rows=state.rows, last=rows.at(-1), prev=rows.at(-2), close=rows.map(r=>r.close), price=last.close, change=price-prev.close, pct=change/prev.close*100;
+  const rows=state.rows, last=rows.at(-1), prev=rows.at(-2), price=last.close, change=price-prev.close, pct=change/prev.close*100;
   document.getElementById('lastPrice').textContent=money(price);
   const changeNode=document.getElementById('dayChange');changeNode.textContent=(change>=0?'+':'')+money(change)+' ('+(pct>=0?'+':'')+pct.toFixed(2)+'%)';changeNode.className='change '+(change>=0?'positive':'negative');
   document.getElementById('quoteDate').textContent=last.date+' 最新日 K';
@@ -161,32 +161,118 @@ function updateChartPointer(event){
  const canvas=document.getElementById('priceChart'),rect=canvas.getBoundingClientRect(),padding={left:8,right:46},localX=Math.max(padding.left,Math.min(rect.width-padding.right,event.clientX-rect.left)),fraction=(localX-padding.left)/(rect.width-padding.left-padding.right),index=Math.round(fraction*(state.chartRows.length-1));
  state.chartHoverIndex=index;drawChart(state.chartRows,index);
 }
-function isQuoteDay(day){return new Date(day+'T00:00:00Z').getUTCDay()!==0;}
-function nextQuoteDays(lastDate,count){
- const date=new Date(lastDate+'T00:00:00Z'),result=[];
- while(result.length<count){date.setUTCDate(date.getUTCDate()+1);const day=date.toISOString().slice(0,10);if(isQuoteDay(day))result.push(day);}
- return result;
+function percentile(values, probability){
+  const sorted=[...values].sort((a,b)=>a-b);
+  const position=(sorted.length-1)*probability;
+  const index=Math.floor(position);
+  return sorted[index]+(sorted[Math.min(index+1,sorted.length-1)]-sorted[index])*(position-index);
+}
+function completedActiveRows(history){
+  // Exclude the latest bar, which may still change, and unchanged carry-forward bars.
+  return history.slice(0,-1).filter((row,index)=>index===0||
+    !(row.high===row.low&&row.close===history[index-1].close&&row.high===row.close));
+}
+function forecastRanges(completed, anchor){
+  const closes=completed.map(row=>row.close);
+  const recent=closes.slice(-21);
+  const returns=recent.slice(1).map((close,index)=>close/recent[index]-1);
+  const mean=avg(returns);
+  const volatility=Math.sqrt(avg(returns.map(value=>(value-mean)**2)));
+  const forecasts=[];
+  for(let days=1;days<=10;days++){
+    const moves=[];
+    const end=closes.length-days;
+    for(let index=Math.max(0,end-240);index<end;index++){
+      moves.push(Math.log(closes[index+days]/closes[index]));
+    }
+    const normalBand=1.28*volatility*Math.sqrt(days);
+    const lowMove=Math.min(0,percentile(moves,.10));
+    const highMove=Math.max(0,percentile(moves,.90));
+    forecasts.push({
+      days,
+      center:anchor,
+      low:anchor*Math.exp((lowMove-normalBand)/2),
+      high:anchor*Math.exp((highMove+normalBand)/2)
+    });
+  }
+  return forecasts;
+}
+function observationPrices(completed, spread){
+  const reference=completed.at(-1).close;
+  const recent=completed.slice(-121);
+  const lows=recent.slice(1).map((row,index)=>row.low/recent[index].close);
+  const highs=recent.slice(1).map((row,index)=>row.high/recent[index].close);
+  return {
+    buy:Math.round(reference*Math.min(1,percentile(lows,.20))*100)/100,
+    sell:Math.round((reference*Math.max(1,percentile(highs,.80))-spread)*100)/100
+  };
+}
+function renderObservation(){
+  const signal=document.getElementById('planNote');
+  const buyInsight=document.getElementById('buyInsight');
+  const sellInsight=document.getElementById('sellInsight');
+  if(!state.observation){
+    signal.textContent='有效日线不足，暂无法判断。';
+    buyInsight.textContent='暂无买入观察价。';
+    sellInsight.textContent='暂无卖出观察价。';
+    return;
+  }
+  const {buy,sell}=state.observation;
+  const quoteAge=Date.now()-Date.parse(latestSnapshot.quoteTime);
+  const fresh=quoteAge>=-60000&&quoteAge<=15*60000;
+  signal.textContent=fresh?'按最新官方报价判断是否触及观察价。':'官方报价时间较早，暂不判断是否触及。';
+  const quoteTime=shanghaiTime.format(new Date(latestSnapshot.quoteTime));
+  const sale=latestSnapshot.sale;
+  const buyback=latestSnapshot.buyback;
+  buyInsight.textContent=!fresh?'上次销售报价 '+money(sale)+' 元/克，报价于 '+quoteTime+'。':
+    sale<=buy?'销售价 '+money(sale)+' 元/克已触及买入观察价，报价于 '+quoteTime+'。':
+    '最新销售价 '+money(sale)+' 元/克，尚未触及买入观察价。';
+  sellInsight.textContent=!fresh?'上次回购报价 '+money(buyback)+' 元/克，报价于 '+quoteTime+'。':
+    buyback>=sell?'回购价 '+money(buyback)+' 元/克已触及卖出观察价，报价于 '+quoteTime+'。':
+    '最新回购价 '+money(buyback)+' 元/克，尚未触及卖出观察价。';
 }
 function analyze(history){
- const rows=history.filter(row=>isQuoteDay(row.date));
- const closes=rows.map(r=>r.close),last=closes.at(-1),s20=avg(closes.slice(-20)),s60=avg(closes.slice(-60)),recent=rows.slice(-20),returns=[];
- for(let i=Math.max(1,closes.length-20);i<closes.length;i++)returns.push(closes[i]/closes[i-1]-1);
- const mean=avg(returns),sd=Math.sqrt(avg(returns.map(value=>(value-mean)**2))),dailyDrift=Math.max(-.001,Math.min(.001,mean)),forecastDates=nextQuoteDays(history.at(-1).date,10),forecasts=[];
- forecastDates.forEach((date,index)=>{const day=index+1,center=last*Math.exp(dailyDrift*day),band=1.28*sd*Math.sqrt(day),previous=index===0?last:forecasts[index-1].close;forecasts.push({date,close:center,low:center*Math.exp(-band),high:center*Math.exp(band),change:center-previous});});
- let gains=0,losses=0;for(let i=closes.length-14;i<closes.length;i++){const delta=closes[i]-closes[i-1];if(delta>0)gains+=delta;else losses-=delta;}const rsi=losses===0?100:100-100/(1+(gains/14)/(losses/14));
- const signal=document.getElementById('signalText'),score=document.getElementById('signalScore');
- if(last<s20&&rsi<38){signal.textContent='偏弱 · 等待企稳';score.textContent=`RSI ${rsi.toFixed(0)}`;}
- else if(last>s20&&s20>s60){signal.textContent='偏强 · 持有观察';score.textContent=`RSI ${rsi.toFixed(0)}`;}
- else{signal.textContent='震荡 · 分批观察';score.textContent=`RSI ${rsi.toFixed(0)}`;}
- const fiveDay=forecasts[4],recentSupport=Math.min(...recent.map(row=>row.low)),buyPrice=Math.max(recentSupport,last*(1-.85*sd)),buyIndex=forecasts.findIndex(item=>item.low<=buyPrice),fallbackIndex=forecasts.reduce((best,item,index)=>item.close<forecasts[best].close?index:best,0),watchIndex=buyIndex>=0?buyIndex:fallbackIndex,buyDate=forecasts[watchIndex].date,sellTarget=buyPrice*(1+Math.max(.01,sd*1.6)),sellIndex=forecasts.findIndex((item,index)=>index>watchIndex&&item.high-state.spread>=sellTarget),sellDate=sellIndex>=0?forecasts[sellIndex].date:forecasts[Math.min(9,watchIndex+5)].date;
- document.getElementById('forecastRange').textContent=`${money(fiveDay.low)} — ${money(fiveDay.high)}`;document.getElementById('forecastLow').textContent=money(fiveDay.low);document.getElementById('forecastHigh').textContent=money(fiveDay.high);
- document.getElementById('buyZone').textContent=`${buyDate.slice(5)} · ≤${money(buyPrice)}`;document.getElementById('sellZone').textContent=`${sellDate.slice(5)} · ${money(sellTarget)}`;
- document.getElementById('buyInsight').textContent=`买入观察：${buyDate} 起，回落至 ${money(buyPrice)} 元/克附近并出现止跌迹象时，再考虑分批进场。`;
- document.getElementById('sellInsight').textContent=`卖出观察：回购价目标约 ${money(sellTarget)} 元/克，模型关注日期为 ${sellDate}。估算采用最新销售与回购价差 ${money(state.spread)} 元/克。`;
- document.getElementById('trendInsight').textContent=`近20日均线 ${money(s20)} 元/克，60日均线 ${money(s60)} 元/克，RSI(14) ${rsi.toFixed(1)}。未来日价是历史波动外推值。`;
- document.getElementById('forecastNote').textContent=`未来5个交易日的估算区间为80%历史波动带，中枢日漂移限制在±0.10%。当前日波动率约 ${(sd*100).toFixed(2)}%。`;
- document.getElementById('planNote').textContent='表中日期是观察窗口，价位触发优先。若价格没有到达目标，不代表应该追价买入。';
- document.getElementById('forecastBody').innerHTML=forecasts.map(item=>{const pct=item.change/(item.close-item.change)*100,flat=Math.abs(pct)<.00005;return `<tr><td>${item.date}</td><td>${money(item.close)}</td><td>${money(item.low)}</td><td>${money(item.high)}</td><td class="${flat?'direction-flat':pct>0?'direction-up':'direction-down'}">${flat?'→':pct>0?'↑':'↓'} ${Math.abs(pct).toFixed(4)}%</td></tr>`}).join('');
+  const completed=completedActiveRows(history);
+  const signal=document.getElementById('signalText');
+  const score=document.getElementById('signalScore');
+  const trend=document.getElementById('trendInsight');
+  const forecastNote=document.getElementById('forecastNote');
+  const forecastBody=document.getElementById('forecastBody');
+  const buyZone=document.getElementById('buyZone');
+  const sellZone=document.getElementById('sellZone');
+  if(completed.length<60){
+    state.observation=null;
+    signal.textContent='有效日线不足';
+    score.textContent='—';
+    trend.textContent='有效日线不足 60 根，暂无法判断趋势。';
+    forecastNote.textContent='有效日线不足 60 根，暂无法估算波动区间。';
+    forecastBody.textContent='';
+    for(const id of ['forecastRange','forecastLow','forecastHigh','buyZone','sellZone']){
+      document.getElementById(id).textContent='—';
+    }
+    renderObservation();
+    return;
+  }
+  const anchor=latestSnapshot.sale;
+  const closes=completed.map(row=>row.close);
+  const s20=avg(closes.slice(-20));
+  const s60=avg(closes.slice(-60));
+  signal.textContent=anchor>s20&&s20>s60?'均线偏强':anchor<s20&&s20<s60?'均线偏弱':'均线方向分化';
+  score.textContent='MA20 / MA60';
+  trend.textContent='近 20 个有效报价日均线 '+money(s20)+'，60 日均线 '+money(s60)+' 元/克。';
+  const forecasts=forecastRanges(completed,anchor);
+  const fiveDay=forecasts[4];
+  document.getElementById('forecastRange').textContent=money(fiveDay.low)+' — '+money(fiveDay.high);
+  document.getElementById('forecastLow').textContent=money(fiveDay.low);
+  document.getElementById('forecastHigh').textContent=money(fiveDay.high);
+  forecastNote.textContent='以当前销售价为中枢，区间反映到第 5 个有效报价日时的收盘价波动。';
+  forecastBody.innerHTML=forecasts.map(({days,center,low,high})=>
+    '<tr><td>第 '+days+' 个报价日</td><td>'+money(center)+'</td><td>'+money(low)+'</td><td>'+money(high)+'</td></tr>'
+  ).join('');
+  state.observation=observationPrices(completed,anchor-latestSnapshot.buyback);
+  buyZone.textContent='≤ '+money(state.observation.buy)+' 元/克';
+  sellZone.textContent='≥ '+money(state.observation.sell)+' 元/克';
+  renderObservation();
 }
 document.querySelectorAll('.range').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.range').forEach(b=>b.classList.remove('active'));button.classList.add('active');state.days=Number(button.dataset.days);if(state.rows.length)render();}));
 const priceCanvas=document.getElementById('priceChart');
