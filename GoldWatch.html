@@ -3,10 +3,84 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=http://www.beijingrtj.com/phone.html">
-  <title>北京融通金官方行情</title>
+  <title>融通金黄金行情</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f3ef; color: #20231f; font: 16px/1.6 system-ui, sans-serif; }
+    main { width: min(100% - 32px, 720px); margin: 48px auto; }
+    header, dl { display: flex; gap: 16px; justify-content: space-between; }
+    header { align-items: center; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: clamp(24px, 5vw, 34px); }
+    button { font: inherit; cursor: pointer; padding: 8px 18px; border: 1px solid #d0c7b3;
+      border-radius: 8px; background: white; color: inherit; }
+    button:disabled { cursor: wait; }
+    dl { margin: 20px 0; }
+    dl > div { flex: 1; padding: clamp(12px, 4vw, 24px); background: white; border-radius: 12px; }
+    dt, .source { color: #5b6059; }
+    dd { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+    strong { display: block; font-size: clamp(24px, 6vw, 42px); }
+    a { color: #704b17; }
+  </style>
 </head>
 <body>
-  <p>正在打开北京融通金官方行情。<a href="http://www.beijingrtj.com/phone.html">点击打开</a></p>
+  <main>
+    <header><h1>北京融通金 · 黄金</h1><button id="refresh">刷新快照</button></header>
+    <dl>
+      <div><dt>销售价</dt><dd><strong id="sale">—</strong>元/克</dd></div>
+      <div><dt>回购价</dt><dd><strong id="buyback">—</strong>元/克</dd></div>
+    </dl>
+    <p role="status" id="status">正在读取报价快照</p>
+    <p id="captured" class="source"></p>
+    <p class="source">GitHub Actions 每 5 分钟尝试采集。刷新时读取最近一次已发布的快照。</p>
+    <p><a href="http://www.beijingrtj.com/phone.html">打开北京融通金官方实时行情</a></p>
+  </main>
+  <script>
+    const snapshotUrl = './gold-watch-data.json';
+    const captured = document.getElementById('captured');
+    const dateTime = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'medium'
+    });
+    const refresh = document.getElementById('refresh');
+    const status = document.getElementById('status');
+    const sale = document.getElementById('sale');
+    const buyback = document.getElementById('buyback');
+    const money = new Intl.NumberFormat('zh-CN', {
+      minimumFractionDigits: 2, maximumFractionDigits: 2
+    });
+
+    async function loadQuote() {
+      if (refresh.disabled) return;
+      refresh.disabled = true;
+      status.textContent = '正在读取报价快照';
+      try {
+        const response = await fetch(snapshotUrl + '?v=' + Date.now(), {
+          cache: 'no-store', signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) throw new Error('Quote unavailable');
+        const quote = await response.json();
+        const capturedAt = new Date(quote.capturedAt);
+        if (!Number.isFinite(quote.sale) || !Number.isFinite(quote.buyback) ||
+            !/^\d{2}:\d{2}:\d{2}$/.test(quote.time) || !Number.isFinite(capturedAt.getTime())) {
+          throw new Error('Invalid quote snapshot');
+        }
+        sale.textContent = money.format(quote.sale);
+        buyback.textContent = money.format(quote.buyback);
+        status.textContent = '官方报价时间 ' + quote.time + '（北京时间）';
+        const isStale = Date.now() - capturedAt.getTime() > 10 * 60 * 1000;
+        captured.textContent = (isStale ? '快照已超过 10 分钟 · ' : '') +
+          '采集于 ' + dateTime.format(capturedAt) + '（北京时间）';
+      } catch {
+        sale.textContent = '—';
+        buyback.textContent = '—';
+        status.textContent = '暂时无法读取快照，请打开官方实时行情。';
+        captured.textContent = '';
+      } finally {
+        refresh.disabled = false;
+      }
+    }
+
+    refresh.addEventListener('click', loadQuote);
+    loadQuote();
+  </script>
 </body>
 </html>
