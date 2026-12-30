@@ -1,40 +1,151 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>融通金黄金行情</title>
+  <title>黄金观察 · 融通金报价与日线预测</title>
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #f4f3ef; color: #20231f; font: 16px/1.6 system-ui, sans-serif; }
-    main { width: min(100% - 32px, 720px); margin: 48px auto; }
-    header, dl { display: flex; gap: 16px; justify-content: space-between; }
-    header { align-items: center; flex-wrap: wrap; }
-    h1 { margin: 0; font-size: clamp(24px, 5vw, 34px); }
-    button { font: inherit; cursor: pointer; padding: 8px 18px; border: 1px solid #d0c7b3;
-      border-radius: 8px; background: white; color: inherit; }
-    button:disabled { cursor: wait; }
-    dl { margin: 20px 0; }
-    dl > div { flex: 1; padding: clamp(12px, 4vw, 24px); background: white; border-radius: 12px; }
-    dt, .source { color: #5b6059; }
-    dd { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
-    strong { display: block; font-size: clamp(24px, 6vw, 42px); }
-    a { color: #704b17; }
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+    :root{--bg:#f4f3ef;--paper:#fff;--ink:#20231f;--muted:#85877f;--line:#e7e7e0;--gold:#b28743;--red:#b84f42;--green:#36806b;--softgold:#f4eee2;--shadow:0 14px 40px rgba(27,31,25,.055)}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans','Noto Sans SC',sans-serif;font-size:14px}
+    .shell{max-width:1320px;margin:0 auto;padding:30px 36px 40px}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:27px}.brand{display:flex;gap:13px;align-items:center}.mark{width:38px;height:38px;border-radius:12px;background:#252a24;color:#e8c47f;display:grid;place-items:center;font-family:serif;font-size:21px}.brand-title{font-size:17px;font-weight:700;letter-spacing:.01em}.brand-sub{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.08em}.top-right{display:flex;align-items:center;gap:16px;color:var(--muted);font-size:12px}.status-dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--green);margin-right:7px}.refresh{border:1px solid var(--line);background:var(--paper);padding:9px 13px;border-radius:9px;color:var(--ink);cursor:pointer;font:inherit}.refresh:hover{border-color:#c8c7bd}
+    .layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,.88fr);gap:18px}.card{background:var(--paper);border:1px solid rgba(35,39,33,.04);border-radius:15px;box-shadow:var(--shadow)}.main-card{padding:23px 25px 18px}.side-card{padding:22px 23px}.section-head{display:flex;justify-content:space-between;align-items:flex-start}.eyebrow{font-size:11px;color:var(--muted);letter-spacing:.11em;text-transform:uppercase}.instrument{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:16px;font-weight:700}.tag{font-size:10px;font-weight:500;letter-spacing:.03em;color:#816537;background:var(--softgold);padding:4px 7px;border-radius:5px}.last-update{font-size:11px;color:var(--muted);text-align:right}.price-line{display:flex;align-items:baseline;gap:13px;margin-top:20px}.price{font-size:43px;font-weight:600;letter-spacing:-.045em;font-variant-numeric:tabular-nums}.unit{font-size:13px;color:var(--muted)}.change{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500}.positive{color:var(--red)}.negative{color:var(--green)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:23px}.stat{border-top:1px solid var(--line);padding-top:11px}.stat-label{font-size:11px;color:var(--muted)}.stat-value{font-family:'IBM Plex Mono',monospace;margin-top:6px;font-size:13px;font-weight:500}.chart-head{display:flex;justify-content:space-between;align-items:center;margin-top:24px}.chart-title{font-size:12px;font-weight:600}.ranges{display:flex;gap:4px;background:#f5f5f1;padding:3px;border-radius:8px}.range{border:0;background:transparent;color:var(--muted);padding:6px 9px;border-radius:6px;font:500 11px 'DM Sans','Noto Sans SC',sans-serif;cursor:pointer}.range.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px #00000012}.chart-wrap{height:278px;margin-top:9px;position:relative}.chart-wrap canvas{width:100%;height:100%;display:block}.axis-labels{display:flex;justify-content:space-between;font:10px 'IBM Plex Mono',monospace;color:#a2a49b;margin-top:3px}
+    .panel-title{font-size:14px;font-weight:700}.panel-caption{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.6}.signal{display:flex;align-items:center;gap:12px;padding:15px;margin-top:19px;background:#f5f4ef;border-radius:11px}.signal-icon{width:34px;height:34px;border-radius:10px;background:#e9e4d6;color:#79633b;display:grid;place-items:center;font-size:16px}.signal-label{font-size:11px;color:var(--muted)}.signal-value{font-weight:700;margin-top:3px;font-size:14px}.signal-detail{margin-left:auto;font:11px 'IBM Plex Mono',monospace;color:var(--muted)}.forecast{margin-top:23px}.forecast-top{display:flex;justify-content:space-between;align-items:center}.horizon{font-size:10px;color:var(--muted);background:#f3f3ee;padding:5px 8px;border-radius:6px}.forecast-value{font:500 21px 'IBM Plex Mono',monospace;margin-top:15px;letter-spacing:-.04em}.forecast-range{height:7px;background:#eeeee8;border-radius:9px;margin-top:13px;position:relative}.forecast-range:before{content:'';position:absolute;left:12%;right:10%;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#c9aa71,#82927e)}.forecast-range:after{content:'';position:absolute;width:11px;height:11px;border-radius:50%;top:-2px;left:51%;background:#29332c;border:2px solid white;box-shadow:0 0 0 1px #29332c}.range-captions{display:flex;justify-content:space-between;margin-top:8px;color:var(--muted);font:10px 'IBM Plex Mono',monospace}.forecast-note{font-size:11px;line-height:1.65;color:#777970;margin-top:14px}.divider{border-top:1px solid var(--line);margin:21px 0}.levels-title{font-size:12px;font-weight:600}.levels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.level{padding:12px;border:1px solid var(--line);border-radius:9px}.level-name{font-size:10px;color:var(--muted)}.level-val{font:500 14px 'IBM Plex Mono',monospace;margin-top:6px}.buy{color:var(--green)}.sell{color:var(--red)}.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.mini-card{padding:19px 22px}.mini-head{display:flex;align-items:center;justify-content:space-between}.mini-title{font-size:13px;font-weight:700}.mini-badge{font-size:10px;color:#80673a;background:var(--softgold);padding:4px 7px;border-radius:5px}.history-table{width:100%;border-collapse:collapse;margin-top:13px}.history-table th{text-align:left;color:var(--muted);font-size:10px;font-weight:500;padding:9px 0;border-bottom:1px solid var(--line)}.history-table td{font:11px 'IBM Plex Mono',monospace;padding:10px 0;border-bottom:1px solid #f0f0eb}.history-table tr:last-child td{border-bottom:0}.history-table th:not(:first-child),.history-table td:not(:first-child){text-align:right}.pill{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--gold)}.insight-row{display:flex;align-items:flex-start;gap:11px;margin-top:16px}.insight-mark{font-size:15px;color:var(--gold);line-height:1}.insight-text{font-size:11px;line-height:1.7;color:#666960}.footer{display:flex;justify-content:space-between;gap:18px;margin-top:17px;color:#8b8d84;font-size:10px;line-height:1.6}.error{padding:30px;text-align:center;color:var(--muted)}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}.bottom-grid{grid-template-columns:1fr}.shell{padding:22px 18px}.side-card{min-height:auto}}@media(max-width:560px){.shell{padding:17px 12px}.main-card,.side-card{padding:18px 16px}.top-right .updated{display:none}.price{font-size:36px}.stats{grid-template-columns:repeat(2,1fr);row-gap:14px}.chart-wrap{height:225px}.footer{display:block}.footer span{display:block;margin-top:5px}}
+    .chart-wrap{touch-action:none}.chart-wrap canvas{cursor:crosshair}.chart-tooltip{position:absolute;z-index:2;display:none;min-width:168px;padding:10px 12px;border:1px solid #e6e3da;border-radius:8px;background:rgba(255,255,255,.97);box-shadow:0 7px 20px #1b1f1918;pointer-events:none;font-size:10px;line-height:1.65}.chart-tooltip strong{display:block;margin-bottom:4px;color:var(--ink);font:500 11px 'IBM Plex Mono',monospace}.chart-tooltip span{color:#74766e}.chart-hint{margin-top:4px;color:#92948b;font-size:10px}.forecast-table-card{margin-top:18px;overflow-x:auto}.forecast-table{min-width:560px}.forecast-table td{font-size:11px}.forecast-table .direction-up{color:var(--red)}.forecast-table .direction-down{color:var(--green)}.forecast-table .direction-flat{color:var(--muted)}.model-details{margin-top:13px;padding:12px 13px;border-radius:9px;background:#f7f6f2;color:#666960;font-size:11px;line-height:1.8}.model-details summary{cursor:pointer;color:var(--ink);font-weight:600}.model-details p{margin:8px 0 0}
   </style>
 </head>
 <body>
+<div class="shell">
+  <header class="topbar"><div class="brand"><div class="mark">Au</div><div><div class="brand-title">金价观察</div><div class="brand-sub">GOLD MARKET MONITOR</div></div></div><div class="top-right"><span><i class="status-dot"></i><span id="marketState">连接行情中</span></span><span class="updated" id="updatedAt"></span><button class="refresh" id="refreshBtn">↻　刷新日线</button></div></header>
   <main>
-    <header><h1>北京融通金 · 黄金</h1><button id="refresh">刷新快照</button></header>
-    <dl>
-      <div><dt>销售价</dt><dd><strong id="sale">—</strong>元/克</dd></div>
-      <div><dt>回购价</dt><dd><strong id="buyback">—</strong>元/克</dd></div>
-    </dl>
-    <p role="status" id="status">正在读取报价快照</p>
-    <p id="captured" class="source"></p>
-    <p class="source">GitHub Actions 每 5 分钟尝试采集。刷新时读取最近一次已发布的快照。</p>
-    <p><a href="http://www.beijingrtj.com/phone.html">打开北京融通金官方实时行情</a></p>
+    <section class="card mini-card" style="margin-bottom:18px" aria-labelledby="rtjTitle">
+      <div class="mini-head">
+        <div class="mini-title" id="rtjTitle">北京融通金官方报价快照</div>
+        <button class="refresh" id="refresh">刷新快照</button>
+      </div>
+      <div class="levels">
+        <div class="level"><div class="level-name">销售价 · 元/克</div><div class="level-val" id="sale">—</div></div>
+        <div class="level"><div class="level-name">回购价 · 元/克</div><div class="level-val" id="buyback">—</div></div>
+      </div>
+      <p class="panel-caption" role="status" id="status">正在读取报价快照</p>
+      <p class="panel-caption" id="captured"></p>
+      <p class="panel-caption">GitHub Actions 每 5 分钟尝试采集。<a href="http://www.beijingrtj.com/phone.html">打开北京融通金官方实时行情</a></p>
+    </section>
+
+    <div class="layout">
+      <section class="card main-card">
+        <div class="section-head"><div><div class="eyebrow">上海黄金交易所 · 预测数据源</div><div class="instrument">Au99.99 <span class="tag">人民币 / 克</span></div></div><div class="last-update" id="quoteDate">—</div></div>
+        <div class="price-line"><span class="price" id="lastPrice">—</span><span class="unit">元 / 克</span><span class="change" id="dayChange">—</span></div>
+        <div class="stats"><div class="stat"><div class="stat-label">今开</div><div class="stat-value" id="openPrice">—</div></div><div class="stat"><div class="stat-label">最高</div><div class="stat-value" id="highPrice">—</div></div><div class="stat"><div class="stat-label">最低</div><div class="stat-value" id="lowPrice">—</div></div><div class="stat"><div class="stat-label">昨收</div><div class="stat-value" id="prevClose">—</div></div></div>
+        <div class="chart-head"><div class="chart-title">历史收盘走势</div><div class="ranges"><button class="range" data-days="22">1月</button><button class="range active" data-days="66">3月</button><button class="range" data-days="132">6月</button><button class="range" data-days="264">1年</button></div></div>
+        <div class="chart-wrap"><canvas id="priceChart"></canvas><div class="chart-tooltip" id="chartTooltip"></div></div><div class="chart-hint">鼠标移动或拖动查看日期与开高低收，点击可固定十字线</div><div class="axis-labels"><span id="chartStart">—</span><span id="chartEnd">—</span></div>
+      </section>
+      <aside class="card side-card">
+        <div class="panel-title">行情判断</div><div class="panel-caption">基于近期均线、动量与历史波动率的规则化参考</div>
+        <div class="signal"><div class="signal-icon">↗</div><div><div class="signal-label">当前信号</div><div class="signal-value" id="signalText">计算中</div></div><div class="signal-detail" id="signalScore">—</div></div>
+        <div class="forecast"><div class="forecast-top"><div class="panel-title">5个交易日波动参考</div><span class="horizon">统计区间</span></div><div class="forecast-value" id="forecastRange">—</div><div class="forecast-range"></div><div class="range-captions"><span id="forecastLow">—</span><span>当前价</span><span id="forecastHigh">—</span></div><div class="forecast-note" id="forecastNote">根据近20个交易日的平均波动估算，不代表确定走势。</div></div>
+        <div class="divider"></div><div class="levels-title">买卖计划参考</div><div class="levels"><div class="level"><div class="level-name">买入观察日 / 价位</div><div class="level-val buy" id="buyZone">—</div></div><div class="level"><div class="level-name">卖出观察日 / 目标</div><div class="level-val sell" id="sellZone">—</div></div></div><div class="forecast-note" id="planNote">价格触发优先，日期仅供观察。可按计划分批执行。</div>
+      </aside>
+    </div>
+    <section class="card mini-card forecast-table-card"><div class="mini-head"><div class="mini-title">未来10个交易日价格估算</div><span class="mini-badge">中枢 + 80%历史波动区间</span></div><table class="history-table forecast-table"><thead><tr><th>日期</th><th>预估收盘</th><th>估算下沿</th><th>估算上沿</th><th>中枢日变动</th></tr></thead><tbody id="forecastBody"></tbody></table><div class="panel-caption">下沿和上沿代表历史波动估算范围，不是最低价或最高价保证。</div><details class="model-details" open><summary>预测和买卖日期怎么算</summary><p id="modelInputs">读取行情后显示模型参数。</p><p>预估收盘 = 最新收盘 × e^(μ×N)，μ 是近20个交易日平均日收益，并限制在每日 ±0.10%。波动区间 = 预估收盘 × e^(±1.28×σ×√N)，σ 是近20日收益波动率。</p><p>买入观察价 = max(近20日最低价，最新价×(1−0.85σ))。买入日期取预测下沿首次触及该价的日期。卖出目标 = 买入价×(1+max(1%，1.6σ))，卖出日期取买入日之后预测上沿首次触及目标的日期。若未触及，日期按模型回退规则显示。</p><p>日期按上金所已公告的2027年休市安排跳过休市日。实际价格路径与模型不同，价位触发后仍需自行判断。</p></details></section>
+    <div class="bottom-grid">
+      <section class="card mini-card"><div class="mini-head"><div class="mini-title">近期行情</div><span class="mini-badge">日线数据</span></div><table class="history-table"><thead><tr><th>日期</th><th>开盘</th><th>最高</th><th>最低</th><th>收盘</th></tr></thead><tbody id="historyBody"></tbody></table></section>
+      <section class="card mini-card"><div class="mini-head"><div class="mini-title">买卖观察提示</div><span class="mini-badge">技术指标</span></div><div class="insight-row"><span class="insight-mark">●</span><div class="insight-text" id="buyInsight">读取行情后生成买入观察提示。</div></div><div class="insight-row"><span class="insight-mark">●</span><div class="insight-text" id="sellInsight">读取行情后生成卖出观察提示。</div></div><div class="insight-row"><span class="insight-mark">●</span><div class="insight-text" id="trendInsight">读取行情后生成趋势说明。</div></div></section>
+    </div>
+    <div class="footer"><span>图表、预测和买卖观察区使用上金所 Au99.99 日线，价位适用于该数据口径。</span><span>模型为均线与历史波动率的简化统计参考，不构成投资建议。金价可能快速波动。</span></div>
   </main>
-  <script>
+</div>
+<script>
+const state={rows:[],days:66,chartRows:[],chartHoverIndex:null,chartPinned:false};
+const money=n=>Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const avg=values=>values.reduce((a,b)=>a+b,0)/values.length;
+function fmtDate(s){return s.slice(5).replace('-','/');}
+async function load(){
+  document.getElementById('marketState').textContent='更新中';
+  try{
+    let payload, lastError;
+    for(const url of ['./gold-watch-sge-history.json']){
+      try{
+        const response=await fetch(url,{cache:'no-store'});
+        const body=await response.json();
+        if(!response.ok)throw new Error(body.error||'?????????');
+        if(!Array.isArray(body.rows)||body.rows.length<2)throw new Error('????????');
+        payload=body;break;
+      }catch(error){lastError=error;}
+    }
+    if(!payload)throw lastError||new Error('?????????');
+    state.rows=payload.rows;render();
+    document.getElementById('marketState').textContent='已连接';
+    document.getElementById('updatedAt').textContent='日线截至 '+state.rows.at(-1).date;
+  }catch(error){document.getElementById('marketState').textContent='行情连接失败';document.getElementById('historyBody').innerHTML='<tr><td colspan="5" class="error">'+escapeHtml(error.message)+'</td></tr>';}
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+  const rows=state.rows, last=rows.at(-1), prev=rows.at(-2), close=rows.map(r=>r.close), price=last.close, change=price-prev.close, pct=change/prev.close*100;
+  document.getElementById('lastPrice').textContent=money(price);
+  const changeNode=document.getElementById('dayChange');changeNode.textContent=(change>=0?'+':'')+money(change)+' ('+(pct>=0?'+':'')+pct.toFixed(2)+'%)';changeNode.className='change '+(change>=0?'positive':'negative');
+  document.getElementById('quoteDate').textContent=last.date+' 收盘';
+  document.getElementById('openPrice').textContent=money(last.open);document.getElementById('highPrice').textContent=money(last.high);document.getElementById('lowPrice').textContent=money(last.low);document.getElementById('prevClose').textContent=money(prev.close);
+  const view=rows.slice(-state.days);state.chartRows=view;state.chartHoverIndex=null;state.chartPinned=false;drawChart(view);document.getElementById('chartStart').textContent=view[0].date;document.getElementById('chartEnd').textContent=last.date;
+  document.getElementById('historyBody').innerHTML=rows.slice(-6).reverse().map(r=>`<tr><td><span class="pill"></span>${r.date}</td><td>${money(r.open)}</td><td>${money(r.high)}</td><td>${money(r.low)}</td><td>${money(r.close)}</td></tr>`).join('');
+  analyze(rows);
+}
+function drawChart(rows,hoverIndex=null){
+ const canvas=document.getElementById('priceChart'),box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;canvas.width=box.width*dpr;canvas.height=box.height*dpr;const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ const w=box.width,h=box.height,p={l:8,r:46,t:14,b:17},vals=rows.map(r=>r.close),min=Math.min(...vals),max=Math.max(...vals),pad=(max-min)*.14||2,lo=min-pad,hi=max+pad;
+ const x=i=>p.l+i*(w-p.l-p.r)/(rows.length-1),y=v=>p.t+(hi-v)*(h-p.t-p.b)/(hi-lo);
+ ctx.font='10px IBM Plex Mono';ctx.textAlign='right';ctx.fillStyle='#a2a49b';
+ for(let i=0;i<4;i++){const value=hi-(hi-lo)*i/3,yy=y(value);ctx.strokeStyle='#efefe9';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.l,yy);ctx.lineTo(w-p.r,yy);ctx.stroke();ctx.fillText(value.toFixed(0),w-3,yy+3);}
+ ctx.beginPath();rows.forEach((r,i)=>i===0?ctx.moveTo(x(i),y(r.close)):ctx.lineTo(x(i),y(r.close)));ctx.lineTo(x(rows.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();const gradient=ctx.createLinearGradient(0,p.t,0,h-p.b);gradient.addColorStop(0,'rgba(178,135,67,.20)');gradient.addColorStop(1,'rgba(178,135,67,.015)');ctx.fillStyle=gradient;ctx.fill();
+ ctx.beginPath();rows.forEach((r,i)=>i===0?ctx.moveTo(x(i),y(r.close)):ctx.lineTo(x(i),y(r.close)));ctx.strokeStyle='#b28743';ctx.lineWidth=2;ctx.lineJoin='round';ctx.stroke();
+ if(hoverIndex!==null&&rows[hoverIndex]){const point=rows[hoverIndex],cx=x(hoverIndex),cy=y(point.close);ctx.save();ctx.setLineDash([3,4]);ctx.strokeStyle='#85877f';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx,p.t);ctx.lineTo(cx,h-p.b);ctx.moveTo(p.l,cy);ctx.lineTo(w-p.r,cy);ctx.stroke();ctx.restore();ctx.fillStyle='#fff';ctx.strokeStyle='#b28743';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();ctx.stroke();showChartTooltip(point,cx,cy,w,h);}
+ else{document.getElementById('chartTooltip').style.display='none';}
+}
+function showChartTooltip(point,x,y,width,height){
+ const tooltip=document.getElementById('chartTooltip'),left=x>width*.68?Math.max(4,x-181):Math.min(width-176,x+12),top=Math.max(4,Math.min(height-95,y-40));
+ tooltip.innerHTML=`<strong>${point.date}</strong><span>收盘 ${money(point.close)}　开 ${money(point.open)}</span><br><span>高 ${money(point.high)}　低 ${money(point.low)} 元/克</span>`;tooltip.style.left=left+'px';tooltip.style.top=top+'px';tooltip.style.display='block';
+}
+function updateChartPointer(event){
+ const canvas=document.getElementById('priceChart'),rect=canvas.getBoundingClientRect(),padding={left:8,right:46},localX=Math.max(padding.left,Math.min(rect.width-padding.right,event.clientX-rect.left)),fraction=(localX-padding.left)/(rect.width-padding.left-padding.right),index=Math.round(fraction*(state.chartRows.length-1));
+ state.chartHoverIndex=index;drawChart(state.chartRows,index);
+}
+function nextWeekdays(lastDate,count){
+ const closures=new Set(['2027-01-01','2027-02-05','2027-02-06','2027-02-07','2027-02-08','2027-02-09','2027-02-10','2027-02-11','2027-02-12','2027-02-13','2027-04-03','2027-04-04','2027-04-05','2027-05-01','2027-05-02','2027-05-03','2027-05-04','2027-05-05','2027-06-09','2027-09-15','2027-10-01','2027-10-02','2027-10-03','2027-10-04','2027-10-05','2027-10-06','2027-10-07']);
+ const date=new Date(lastDate+'T00:00:00Z'),result=[];
+ while(result.length<count){date.setUTCDate(date.getUTCDate()+1);const day=date.toISOString().slice(0,10);if(date.getUTCDay()!==0&&date.getUTCDay()!==6&&!closures.has(day))result.push(day);}
+ return result;
+}
+function analyze(rows){
+ const closes=rows.map(r=>r.close),last=closes.at(-1),s20=avg(closes.slice(-20)),s60=avg(closes.slice(-60)),recent=rows.slice(-20),returns=[];
+ for(let i=Math.max(1,closes.length-20);i<closes.length;i++)returns.push(closes[i]/closes[i-1]-1);
+ const mean=avg(returns),sd=Math.sqrt(avg(returns.map(value=>(value-mean)**2))),dailyDrift=Math.max(-.001,Math.min(.001,mean)),forecastDates=nextWeekdays(rows.at(-1).date,10),forecasts=[];
+ forecastDates.forEach((date,index)=>{const day=index+1,center=last*Math.exp(dailyDrift*day),band=1.28*sd*Math.sqrt(day),previous=index===0?last:forecasts[index-1].close;forecasts.push({date,close:center,low:center*Math.exp(-band),high:center*Math.exp(band),change:center-previous});});
+ let gains=0,losses=0;for(let i=closes.length-14;i<closes.length;i++){const delta=closes[i]-closes[i-1];if(delta>0)gains+=delta;else losses-=delta;}const rsi=losses===0?100:100-100/(1+(gains/14)/(losses/14));
+ const signal=document.getElementById('signalText'),score=document.getElementById('signalScore');
+ if(last<s20&&rsi<38){signal.textContent='偏弱 · 等待企稳';score.textContent=`RSI ${rsi.toFixed(0)}`;}
+ else if(last>s20&&s20>s60){signal.textContent='偏强 · 持有观察';score.textContent=`RSI ${rsi.toFixed(0)}`;}
+ else{signal.textContent='震荡 · 分批观察';score.textContent=`RSI ${rsi.toFixed(0)}`;}
+ const fiveDay=forecasts[4],recentSupport=Math.min(...recent.map(row=>row.low)),buyPrice=Math.max(recentSupport,last*(1-.85*sd)),buyIndex=forecasts.findIndex(item=>item.low<=buyPrice),fallbackIndex=forecasts.reduce((best,item,index)=>item.close<forecasts[best].close?index:best,0),watchIndex=buyIndex>=0?buyIndex:fallbackIndex,buyDate=forecasts[watchIndex].date,sellTarget=buyPrice*(1+Math.max(.01,sd*1.6)),sellIndex=forecasts.findIndex((item,index)=>index>watchIndex&&item.high>=sellTarget),sellDate=sellIndex>=0?forecasts[sellIndex].date:forecasts[Math.min(9,watchIndex+5)].date;
+ document.getElementById('forecastRange').textContent=`${money(fiveDay.low)} — ${money(fiveDay.high)}`;document.getElementById('forecastLow').textContent=money(fiveDay.low);document.getElementById('forecastHigh').textContent=money(fiveDay.high);
+ document.getElementById('buyZone').textContent=`${buyDate.slice(5)} · ≤${money(buyPrice)}`;document.getElementById('sellZone').textContent=`${sellDate.slice(5)} · ${money(sellTarget)}`;
+ document.getElementById('buyInsight').textContent=`买入观察：${buyDate} 起，回落至 ${money(buyPrice)} 元/克附近并出现止跌迹象时，再考虑分批进场。`;
+ document.getElementById('sellInsight').textContent=`卖出观察：目标约 ${money(sellTarget)} 元/克，模型关注日期为 ${sellDate}。若未到目标或趋势转弱，按自己的止损计划处理。`;
+ document.getElementById('trendInsight').textContent=`近20日均线 ${money(s20)} 元/克，60日均线 ${money(s60)} 元/克，RSI(14) ${rsi.toFixed(1)}。未来日价是历史波动外推值。`;
+ document.getElementById('forecastNote').textContent=`未来5个交易日的估算区间为80%历史波动带，中枢日漂移限制在±0.10%。当前日波动率约 ${(sd*100).toFixed(2)}%。`;
+ document.getElementById('modelInputs').textContent=`近20日平均日收益为 ${(mean*100).toFixed(4)}%，采用中枢漂移 ${(dailyDrift*100).toFixed(4)}%/日；日波动率 σ 为 ${(sd*100).toFixed(2)}%。平均收益接近零时，中枢就会近乎横盘，价格上下变化主要体现在估算区间。`;
+ document.getElementById('planNote').textContent='表中日期是观察窗口，价位触发优先。若价格没有到达目标，不代表应该追价买入。';
+ document.getElementById('forecastBody').innerHTML=forecasts.map(item=>{const pct=item.change/(item.close-item.change)*100,flat=Math.abs(pct)<.00005;return `<tr><td>${item.date}</td><td>${money(item.close)}</td><td>${money(item.low)}</td><td>${money(item.high)}</td><td class="${flat?'direction-flat':pct>0?'direction-up':'direction-down'}">${flat?'→':pct>0?'↑':'↓'} ${Math.abs(pct).toFixed(4)}%</td></tr>`}).join('');
+}
+document.querySelectorAll('.range').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.range').forEach(b=>b.classList.remove('active'));button.classList.add('active');state.days=Number(button.dataset.days);if(state.rows.length)render();}));
+const priceCanvas=document.getElementById('priceChart');
+priceCanvas.addEventListener('pointermove',event=>{if(state.chartRows.length)updateChartPointer(event);});
+priceCanvas.addEventListener('pointerdown',event=>{state.chartPinned=!state.chartPinned;priceCanvas.setPointerCapture(event.pointerId);updateChartPointer(event);});
+priceCanvas.addEventListener('pointerleave',()=>{if(!state.chartPinned)drawChart(state.chartRows);});
+document.getElementById('refreshBtn').addEventListener('click',load);window.addEventListener('resize',()=>{if(state.chartRows.length)drawChart(state.chartRows,state.chartHoverIndex);});load();setInterval(load,60000);
+</script>
+<script>
+(() => {
     const snapshotUrl = './gold-watch-data.json';
     const captured = document.getElementById('captured');
     const dateTime = new Intl.DateTimeFormat('zh-CN', {
@@ -81,6 +192,8 @@
 
     refresh.addEventListener('click', loadQuote);
     loadQuote();
-  </script>
+  })();
+</script>
 </body>
 </html>
+
