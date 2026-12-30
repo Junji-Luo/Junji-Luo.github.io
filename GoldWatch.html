@@ -52,7 +52,7 @@
         <div class="divider"></div><div class="levels-title">买卖计划参考</div><div class="levels"><div class="level"><div class="level-name">买入观察价（销售价）</div><div class="level-val buy" id="buyZone">—</div></div><div class="level"><div class="level-name">卖出观察价（回购价）</div><div class="level-val sell" id="sellZone">—</div></div></div><div class="forecast-note" id="planNote">按最新官方报价判断是否触及观察价。</div>
       </aside>
     </div>
-    <section class="card mini-card forecast-table-card"><div class="mini-head"><div class="mini-title">未来 10 个报价日价格估算</div><span class="mini-badge">报价中枢 · 目标覆盖率 80%</span></div><table class="history-table forecast-table"><thead><tr><th>预测期限</th><th>参考中枢</th><th>估算下沿</th><th>估算上沿</th></tr></thead><tbody id="forecastBody"></tbody></table><div class="panel-caption">按有变动的报价日计数，遇休市顺延。</div></section>
+    <section class="card mini-card forecast-table-card"><div class="mini-head"><div class="mini-title">未来 10 个报价日价格估算</div><span class="mini-badge">报价中枢 · 目标覆盖率 80%</span></div><table class="history-table forecast-table"><thead><tr><th>预测期限</th><th>参考中枢</th><th>估算下沿</th><th>估算上沿</th></tr></thead><tbody id="forecastBody"></tbody></table><div class="panel-caption">按有效报价日计数，周日顺延。节假日以融通金实际报价为准。</div></section>
     <div class="bottom-grid">
       <section class="card mini-card"><div class="mini-head"><div class="mini-title">近期行情</div><span class="mini-badge">日线数据</span></div><table class="history-table"><thead><tr><th>日期</th><th>开盘</th><th>最高</th><th>最低</th><th>收盘</th></tr></thead><tbody id="historyBody"></tbody></table></section>
       <section class="card mini-card"><div class="mini-head"><div class="mini-title">买卖观察提示</div><span class="mini-badge">技术指标</span></div><div class="insight-row"><span class="insight-mark">●</span><div class="insight-text" id="buyInsight">读取行情后生成买入观察提示。</div></div><div class="insight-row"><span class="insight-mark">●</span><div class="insight-text" id="sellInsight">读取行情后生成卖出观察提示。</div></div><div class="insight-row"><span class="insight-mark">●</span><div class="insight-text" id="trendInsight">读取行情后生成趋势说明。</div></div></section>
@@ -172,27 +172,42 @@ function completedActiveRows(history){
   return history.slice(0,-1).filter((row,index)=>index===0||
     !(row.high===row.low&&row.close===history[index-1].close&&row.high===row.close));
 }
-function forecastRanges(completed, anchor){
-  const closes=completed.map(row=>row.close);
-  const recent=closes.slice(-21);
-  const returns=recent.slice(1).map((close,index)=>close/recent[index]-1);
-  const mean=avg(returns);
-  const volatility=Math.sqrt(avg(returns.map(value=>(value-mean)**2)));
+function quoteWeekday(date){
+  return new Date(date+'T00:00:00Z').getUTCDay();
+}
+function forecastRanges(completed, anchor, anchorDate){
+  const closes=completed.map(row=>Math.log(row.close));
+  const last=closes.length-1;
+  const recentMoves=closes.slice(-20).map((close,index)=>close-closes[last-20+index]);
+  const dailyVolatility=Math.sqrt(avg(recentMoves.map(move=>move**2)));
+  // Saturday sessions are usually shorter. Normalize observed moves for their
+  // session mix, then apply the expected Monday–Saturday mix to each horizon.
+  const varianceWeight=weekday=>weekday===6?.2:1;
+  const cumulativeWeights=[0];
+  for(const row of completed){
+    cumulativeWeights.push(cumulativeWeights.at(-1)+varianceWeight(quoteWeekday(row.date)));
+  }
   const forecasts=[];
+  let weekday=quoteWeekday(anchorDate);
+  let expectedWeight=0;
   for(let days=1;days<=10;days++){
+    weekday=(weekday+1)%7;
+    if(weekday===0)weekday=1;
+    expectedWeight+=varianceWeight(weekday);
     const moves=[];
-    const end=closes.length-days;
-    for(let index=Math.max(0,end-240);index<end;index++){
-      moves.push(Math.log(closes[index+days]/closes[index]));
+    for(let index=Math.max(20,last-days-179);index<=last-days;index++){
+      const historicalWeight=cumulativeWeights[index+days+1]-cumulativeWeights[index+1];
+      moves.push((closes[index+days]-closes[index])/Math.sqrt(historicalWeight));
     }
-    const normalBand=1.28*volatility*Math.sqrt(days);
+    const horizonScale=Math.sqrt(expectedWeight);
+    const normalBand=1.28*dailyVolatility;
     const lowMove=Math.min(0,percentile(moves,.10));
     const highMove=Math.max(0,percentile(moves,.90));
     forecasts.push({
       days,
       center:anchor,
-      low:anchor*Math.exp((lowMove-normalBand)/2),
-      high:anchor*Math.exp((highMove+normalBand)/2)
+      low:anchor*Math.exp(horizonScale*(lowMove-normalBand)/2),
+      high:anchor*Math.exp(horizonScale*(highMove+normalBand)/2)
     });
   }
   return forecasts;
@@ -260,7 +275,7 @@ function analyze(history){
   signal.textContent=anchor>s20&&s20>s60?'均线偏强':anchor<s20&&s20<s60?'均线偏弱':'均线方向分化';
   score.textContent='MA20 / MA60';
   trend.textContent='近 20 个有效报价日均线 '+money(s20)+'，60 日均线 '+money(s60)+' 元/克。';
-  const forecasts=forecastRanges(completed,anchor);
+  const forecasts=forecastRanges(completed,anchor,history.at(-1).date);
   const fiveDay=forecasts[4];
   document.getElementById('forecastRange').textContent=money(fiveDay.low)+' — '+money(fiveDay.high);
   document.getElementById('forecastLow').textContent=money(fiveDay.low);
