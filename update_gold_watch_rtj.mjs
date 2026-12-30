@@ -52,6 +52,8 @@ try {
     source: '深圳融通金官方行情',
     capturedAt: now.toISOString(),
     quoteTime: new Date(Math.max(sale.at(-1).quoteTime, buyback.at(-1).quoteTime)).toISOString(),
+    saleQuoteTime: new Date(sale.at(-1).quoteTime).toISOString(),
+    buybackQuoteTime: new Date(buyback.at(-1).quoteTime).toISOString(),
     sale: sale.at(-1).close,
     buyback: buyback.at(-1).close,
     rows: sale.map(({ quoteTime, ...row }) => row),

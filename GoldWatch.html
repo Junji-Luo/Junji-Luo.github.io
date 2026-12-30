@@ -68,17 +68,29 @@ const shanghaiTime=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dat
 const refreshBtn=document.getElementById('refreshBtn');
 const snapshotKey='goldwatch-rongtongjin-latest-v1';
 let latestSnapshot;
+let useConfirmedQuotes=false;
+let intervalCalibration;
 function fmtDate(s){return s.slice(5).replace('-','/');}
 function isValidSnapshot(payload){
-  return payload&&Array.isArray(payload.rows)&&payload.rows.length>=60&&
-    payload.rows.every(row=>row&&/^\d{4}-\d{2}-\d{2}$/.test(row.date)&&
-      [row.open,row.high,row.low,row.close].every(value=>Number.isFinite(value)&&value>0))&&
-    [payload.sale,payload.buyback,Date.parse(payload.capturedAt),Date.parse(payload.quoteTime)]
-      .every(value=>Number.isFinite(value)&&value>0);
+  if(!payload||!Array.isArray(payload.rows)||payload.rows.length<60)return false;
+  const capture=Date.parse(payload.capturedAt);
+  const quote=Date.parse(payload.quoteTime);
+  if(![payload.sale,payload.buyback,capture,quote].every(value=>Number.isFinite(value)&&value>0)||
+     quote>capture+60000||capture>Date.now()+60000)return false;
+  const sideTimes=[payload.saleQuoteTime,payload.buybackQuoteTime];
+  if(sideTimes.some(time=>time!==undefined)&&
+     !sideTimes.every(time=>Date.parse(time)>0&&Date.parse(time)<=quote))return false;
+  return payload.rows.every((row,index)=>row&&/^\d{4}-\d{2}-\d{2}$/.test(row.date)&&
+    (index===0||row.date>payload.rows[index-1].date)&&
+    [row.open,row.high,row.low,row.close].every(value=>Number.isFinite(value)&&value>0)&&
+    row.low<=Math.min(row.open,row.close)&&row.high>=Math.max(row.open,row.close));
 }
 function isNewerSnapshot(payload){
-  return !latestSnapshot||(Date.parse(payload.capturedAt)>Date.parse(latestSnapshot.capturedAt)&&
-    Date.parse(payload.quoteTime)>=Date.parse(latestSnapshot.quoteTime));
+  if(!latestSnapshot)return true;
+  if(Date.parse(payload.capturedAt)<=Date.parse(latestSnapshot.capturedAt)||
+     Date.parse(payload.quoteTime)<Date.parse(latestSnapshot.quoteTime))return false;
+  return ['saleQuoteTime','buybackQuoteTime'].every(key=>!latestSnapshot[key]||
+    Date.parse(payload[key])>=Date.parse(latestSnapshot[key]));
 }
 function showSnapshot(payload){
   const previous=latestSnapshot;
@@ -91,18 +103,19 @@ function showSnapshot(payload){
      previous.sale!==payload.sale||previous.buyback!==payload.buyback)render();
   document.getElementById('updatedAt').textContent='日线截至 '+state.rows.at(-1).date;
 }
-function showSnapshotAge(){
+function showSnapshotAge(message, confirmed=false){
+  useConfirmedQuotes=confirmed;
   const capturedAt=new Date(latestSnapshot.capturedAt);
   const isStale=Date.now()-capturedAt.getTime()>15*60*1000;
   document.getElementById('captured').textContent=(isStale?'快照待更新 · ':'')+'采集于 '+shanghaiTime.format(capturedAt)+'（北京时间）';
-  document.getElementById('marketState').textContent=isStale?'快照待更新':'已读取快照';
+  document.getElementById('marketState').textContent=message||(isStale?'快照待更新':'已读取快照');
   renderObservation();
 }
 function restoreSnapshot(){
   try{
     const payload=JSON.parse(localStorage.getItem(snapshotKey));
     if(isValidSnapshot(payload)&&isNewerSnapshot(payload))showSnapshot(payload);
-    if(latestSnapshot)showSnapshotAge();
+    if(latestSnapshot)showSnapshotAge('已读取本机缓存');
   }catch{}
 }
 async function load(){
@@ -119,10 +132,10 @@ async function load(){
       showSnapshot(payload);
       try{localStorage.setItem(snapshotKey,JSON.stringify(payload));}catch{}
     }
-    showSnapshotAge();
+    showSnapshotAge(null,true);
   }catch(error){
     document.getElementById('marketState').textContent='快照读取失败';
-    if(latestSnapshot)showSnapshotAge();
+    if(latestSnapshot)showSnapshotAge('刷新失败 · 上次快照');
     else{
       document.getElementById('status').textContent='暂时无法读取快照，请打开官方实时行情。';
       document.getElementById('historyBody').innerHTML='<tr><td colspan="5" class="error">'+escapeHtml(error.message)+'</td></tr>';
@@ -212,6 +225,36 @@ function forecastRanges(completed, anchor, anchorDate){
   }
   return forecasts;
 }
+function calibratedRanges(completed, anchor, anchorDate){
+  const forecasts=forecastRanges(completed,anchor,anchorDate);
+  const key=JSON.stringify(completed.map(row=>[row.date,row.close]));
+  if(intervalCalibration?.key!==key){
+    const start=Math.max(59,completed.length-70);
+    const past=completed.slice(start).map((row,index)=>
+      forecastRanges(completed.slice(0,start+index+1),row.close,row.date));
+    const factors=forecasts.map(({days})=>{
+      const ratios=[];
+      for(let end=completed.length-1;end>=start+days&&ratios.length<60;end--){
+        const origin=end-days;
+        const {center,low,high}=past[origin-start][days-1];
+        const movement=Math.log(completed[end].close/center);
+        const width=movement<0?Math.log(center/low):Math.log(high/center);
+        if(width>0)ratios.push(Math.abs(movement)/width);
+      }
+      if(ratios.length<30)return 1;
+      ratios.sort((a,b)=>a-b);
+      const rank=Math.min(ratios.length-1,Math.ceil((ratios.length+1)*.8)-1);
+      return Math.max(1,Math.min(1.4,ratios[rank]));
+    });
+    intervalCalibration={key,factors};
+  }
+  return forecasts.map(({days,center,low,high},index)=>{
+    const factor=intervalCalibration.factors[index];
+    return {days,center,
+      low:center*Math.exp(factor*Math.log(low/center)),
+      high:center*Math.exp(factor*Math.log(high/center))};
+  });
+}
 function observationPrices(completed, spread){
   const reference=completed.at(-1).close;
   const recent=completed.slice(-121);
@@ -223,28 +266,32 @@ function observationPrices(completed, spread){
   };
 }
 function renderObservation(){
-  const signal=document.getElementById('planNote');
+  const note=document.getElementById('planNote');
   const buyInsight=document.getElementById('buyInsight');
   const sellInsight=document.getElementById('sellInsight');
   if(!state.observation){
-    signal.textContent='有效日线不足，暂无法判断。';
+    note.textContent='有效日线不足，暂无法判断。';
     buyInsight.textContent='暂无买入观察价。';
     sellInsight.textContent='暂无卖出观察价。';
     return;
   }
   const {buy,sell}=state.observation;
-  const quoteAge=Date.now()-Date.parse(latestSnapshot.quoteTime);
-  const fresh=quoteAge>=-60000&&quoteAge<=15*60000;
-  signal.textContent=fresh?'按最新官方报价判断是否触及观察价。':'官方报价时间较早，暂不判断是否触及。';
-  const quoteTime=shanghaiTime.format(new Date(latestSnapshot.quoteTime));
-  const sale=latestSnapshot.sale;
-  const buyback=latestSnapshot.buyback;
-  buyInsight.textContent=!fresh?'上次销售报价 '+money(sale)+' 元/克，报价于 '+quoteTime+'。':
-    sale<=buy?'销售价 '+money(sale)+' 元/克已触及买入观察价，报价于 '+quoteTime+'。':
-    '最新销售价 '+money(sale)+' 元/克，尚未触及买入观察价。';
-  sellInsight.textContent=!fresh?'上次回购报价 '+money(buyback)+' 元/克，报价于 '+quoteTime+'。':
-    buyback>=sell?'回购价 '+money(buyback)+' 元/克已触及卖出观察价，报价于 '+quoteTime+'。':
-    '最新回购价 '+money(buyback)+' 元/克，尚未触及卖出观察价。';
+  const saleFresh=isFreshQuote(latestSnapshot.saleQuoteTime);
+  const buybackFresh=isFreshQuote(latestSnapshot.buybackQuoteTime);
+  note.textContent=saleFresh&&buybackFresh?'按销售价和回购价各自的报价时间判断。':
+    '缺少最新报价的一侧暂停判断。';
+  buyInsight.textContent=describeObservation('销售价',latestSnapshot.sale,latestSnapshot.saleQuoteTime,saleFresh,latestSnapshot.sale<=buy,'买入');
+  sellInsight.textContent=describeObservation('回购价',latestSnapshot.buyback,latestSnapshot.buybackQuoteTime,buybackFresh,latestSnapshot.buyback>=sell,'卖出');
+}
+function isFreshQuote(timestamp){
+  const age=Date.now()-Date.parse(timestamp);
+  return useConfirmedQuotes&&age>=-60000&&age<=15*60000;
+}
+function describeObservation(label, price, timestamp, fresh, reached, action){
+  const amount=label+' '+money(price)+' 元/克';
+  if(!fresh)return '上次'+amount+'，暂不判断。';
+  if(!reached)return '最新'+amount+'，尚未触及'+action+'观察价。';
+  return amount+'已触及'+action+'观察价，报价于 '+shanghaiTime.format(new Date(timestamp))+'。';
 }
 function analyze(history){
   const completed=completedActiveRows(history);
@@ -275,12 +322,12 @@ function analyze(history){
   signal.textContent=anchor>s20&&s20>s60?'均线偏强':anchor<s20&&s20<s60?'均线偏弱':'均线方向分化';
   score.textContent='MA20 / MA60';
   trend.textContent='近 20 个有效报价日均线 '+money(s20)+'，60 日均线 '+money(s60)+' 元/克。';
-  const forecasts=forecastRanges(completed,anchor,history.at(-1).date);
+  const forecasts=calibratedRanges(completed,anchor,history.at(-1).date);
   const fiveDay=forecasts[4];
   document.getElementById('forecastRange').textContent=money(fiveDay.low)+' — '+money(fiveDay.high);
   document.getElementById('forecastLow').textContent=money(fiveDay.low);
   document.getElementById('forecastHigh').textContent=money(fiveDay.high);
-  forecastNote.textContent='以当前销售价为中枢，区间反映到第 5 个有效报价日时的收盘价波动。';
+  forecastNote.textContent='以当前销售价为中枢，按近期历史误差校准第 5 个报价日的收盘波动区间。';
   forecastBody.innerHTML=forecasts.map(({days,center,low,high})=>
     '<tr><td>第 '+days+' 个报价日</td><td>'+money(center)+'</td><td>'+money(low)+'</td><td>'+money(high)+'</td></tr>'
   ).join('');
@@ -310,6 +357,7 @@ refreshBtn.addEventListener('click',()=>{
   load();
 });
 window.addEventListener('resize',()=>{if(state.chartRows.length)drawChart(state.chartRows,state.chartHoverIndex);});restoreSnapshot();load();setInterval(load,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
 </script>
 </body>
 </html>
